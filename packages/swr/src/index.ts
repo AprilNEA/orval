@@ -264,9 +264,15 @@ ${doc}export const ${camel(`use-${operationName}`)} = <TError = ${errorType}>(
 
   ${enabledImplementation}
   ${swrKeyImplementation}
-  const swrFn = () => ${operationName}(${httpFunctionProps}${
-    httpFunctionProps && httpRequestSecondArg ? ', ' : ''
-  }${httpRequestSecondArg})
+  const swrFn = (extraOptions: RequestInit) => {
+    const mergedOptions = {
+      ...${httpRequestSecondArg ? ` ${httpRequestSecondArg} ` : '{}'},
+      ...extraOptions,
+    };
+    return ${operationName}(${httpFunctionProps}${
+      httpFunctionProps && httpRequestSecondArg ? ', ' : ''
+    }mergedOptions)
+  }
 
   const ${queryResultVarName} = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, ${
     swrOptions.swrOptions
@@ -544,13 +550,18 @@ export const ${swrKeyFnName} = (${queryKeyProps}) => [\`${route}\`${
 
     const swrMutationFetcherFn = `
 export const ${swrMutationFetcherName} = (${queryKeyProps} ${swrMutationFetcherOptions}) => {
-  return (_: Key, __: { arg?: never }): ${swrMutationFetcherType} => {
-    return ${operationName}(${httpFnPropertiesForGet}${
-      swrMutationFetcherOptions.length
-        ? (httpFnPropertiesForGet.length ? ', ' : '') + 'options'
-        : ''
-    });
-  }
+  const fetcher = (_: Key, __: { arg?: never }, extraOptions?: RequestInit): ${swrMutationFetcherType} => {
+      const mergedOptions = {
+        ...${swrMutationFetcherOptions.length ? `options` : '{}'},
+        ...extraOptions,
+      };
+      return ${operationName}(${httpFnPropertiesForGet}${
+        swrMutationFetcherOptions.length
+          ? (httpFnPropertiesForGet.length ? ', ' : '') + 'mergedOptions'
+          : ''
+      });
+    }
+  return fetcher;
 }
 `;
 
@@ -629,13 +640,18 @@ export const ${swrMutationFetcherName} = (${queryKeyProps} ${swrMutationFetcherO
 
     const swrMutationFetcherFn = `
 export const ${swrMutationFetcherName} = (${swrProps} ${swrMutationFetcherOptions}) => {
-  return (_: Key, ${swrMutationFetcherArg}: { arg: ${swrBodyType} }): ${swrMutationFetcherType} => {
+  const fetcher = (_: Key, ${swrMutationFetcherArg}: { arg: ${swrBodyType} }, extraOptions?: RequestInit): ${swrMutationFetcherType} => {
+    const mergedOptions = {
+      ...${swrMutationFetcherOptions.length ? `options` : '{}'},
+      ...extraOptions,
+    };
     return ${operationName}(${httpFnProperties}${
       swrMutationFetcherOptions.length
-        ? (httpFnProperties.length ? ', ' : '') + 'options'
+        ? (httpFnProperties.length ? ', ' : '') + 'mergedOptions'
         : ''
     });
   }
+  return fetcher;
 }\n`;
 
     const swrImplementation = generateSwrMutationImplementation({
